@@ -13,8 +13,8 @@
 <meta property="og:title" content="معاينة ستاند الضيافة — ستايل ساين">
 <meta property="og:description" content="ستاند الضيافة بصورة ثلاثية الأبعاد. حرّك الستاند، وضع ملاحظاتك عليه، وأرسلها عبر واتساب.">
 <meta property="og:url" content="https://aboodsu-source.github.io/coffee-stand-preview/">
-<meta property="og:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=16e88c7c">
-<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=16e88c7c">
+<meta property="og:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=e7b2f3f1">
+<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=e7b2f3f1">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="معاينة ستاند الضيافة — ستايل ساين">
 <meta name="twitter:description" content="ستاند الضيافة بصورة ثلاثية الأبعاد. ضع ملاحظاتك عليه وأرسلها عبر واتساب.">
-<meta name="twitter:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=16e88c7c">
+<meta name="twitter:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=e7b2f3f1">
 <link rel="canonical" href="https://aboodsu-source.github.io/coffee-stand-preview/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -52,6 +52,10 @@
 
   #stage { position: relative; min-height: 0; background: #DADDE1; }
   #loading { color: #3F3F46 !important; }
+  #dims { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .dim { position: absolute; transform: translate(-50%, -50%); background: #fff; color: #081C33; border: 1px solid #081C33;
+         font: 600 12px/1 "IBM Plex Sans Arabic", sans-serif; padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
+  .dim[hidden] { display: none; }
   body.og #og-card h2 { color: #0E0E10; }
   body.og #og-card p { color: #3F3F46; }
   #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -146,6 +150,7 @@
 <div id="stage">
   <div id="og-card"><div class="k">ستايل ساين</div><h2>معاينة<br>ستاند الضيافة</h2><p>حرّك الستاند وضع ملاحظاتك عليه</p></div>
   <div id="loading">جارٍ تحميل الستاند…</div>
+  <div id="dims"></div>
   <div id="pins"></div>
   <div id="pick-hint" hidden>اضغط على مكان في الستاند لتضع الملاحظة عليه</div>
   <button id="add-note" class="btn primary" type="button">＋ ملاحظة على الستاند</button>
@@ -164,6 +169,12 @@
     <div class="seg" role="group" aria-label="الباب الخلفي">
       <button type="button" data-door="0" aria-pressed="true">الباب مغلق</button>
       <button type="button" data-door="1" aria-pressed="false">الباب مفتوح</button>
+    </div>
+  </div>
+  <div class="grp">
+    <div class="seg" role="group" aria-label="المقاسات">
+      <button type="button" data-dims="1" aria-pressed="true">المقاسات</button>
+      <button type="button" data-dims="0" aria-pressed="false">بدون مقاسات</button>
     </div>
   </div>
   <div class="grp">
@@ -439,6 +450,40 @@ logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 8;
       }
 }
 
+// ---------- dimensions (sketch values, all from S) ----------
+const dimLayer = document.getElementById("dims");
+const dimGroup = new THREE.Group(); s.add(dimGroup);
+const dimMat = new THREE.LineBasicMaterial({color: 0x1F2937});
+const dims = [];
+const cmTxt = mm => { const c = mm / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " سم"; };
+function dimLabel(p, text) {
+  const el = document.createElement("div"); el.className = "dim"; el.textContent = text; dimLayer.appendChild(el);
+  dims.push({m: new THREE.Vector3(...p), el});
+}
+function dim(a, b, tick) {   // a line with an end bar at each end (T ends, nothing crosses the line)
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), T = new THREE.Vector3(...tick).multiplyScalar(18);
+  const pts = [A, B, A.clone().sub(T), A.clone().add(T), B.clone().sub(T), B.clone().add(T)];
+  dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), dimMat));
+  dimLabel(A.clone().add(B).multiplyScalar(0.5).toArray(), cmTxt(A.distanceTo(B)));
+}
+{
+  const o = 70, X = [1, 0, 0], Z = [0, 0, 1];
+  dim([x0, yf - o, pt], [xr, yf - o, pt], Z);                    // overall width 60
+  dim([x0, ye, tz + o], [x1, ye, tz + o], Z);                     // thermos box 35
+  dim([x1, yf, sz + o], [xr, yf, sz + o], Z);                     // side compartment 25
+  dim([x0 - o, ye, pt], [x0 - o, ye, tz], X);                     // thermos box height 50
+  dim([x0 - o, yf, pt], [x0 - o, ye, pt], Z);                     // cup shelf 15
+  dim([x0 - o, yf, 0], [x0 - o, yf, S.TABLE_H], X);               // table 80
+  dim([xr + o, yf, pt], [xr + o, yf, sz], X);                     // side height 20
+  dim([xr + o, yf, sz + 40], [xr + o, yd, sz + 40], Z);           // cups part 24
+  dim([xr + o, yd, sz + 40], [xr + o, yb, sz + 40], Z);           // ice part 26
+  dim([xr + o, yf, S.TABLE_H - 60], [xr + o, yb, S.TABLE_H - 60], Z);   // depth 50
+  dim([xr + o, yf, S.shelf1_top], [xr + o, yf, S.TABLE_H], X);         // first shelf 30 below the top
+  dim([S.slot_cx + 55, ye - 10, pt], [S.slot_cx + 55, ye - 10, S.slot_z0], X);   // slot bottom 6 above the cup shelf
+  dimLabel([S.slot_cx + 105, ye - 10, S.tap_z], `${S.SLOT_W / 10}×${S.SLOT_H / 10} سم`);   // pour slot size
+}
+let showDims = true;
+
 document.getElementById("loading").hidden = true;
 
 // ---------- views ----------
@@ -467,6 +512,7 @@ function seg(attr, set) {
 }
 seg("explode", v => { exTarget = v; if (reduce) ex = v; });
 seg("door", v => { drTarget = v; if (reduce) dr = v; });
+seg("dims", v => { showDims = !!v; });
 // "pieces apart": [dx, dy, dz] per group, relative to its rest position
 const PULL = {shell: [0, 0, 450], logo: [0, -180, 0], ice: [0, 0, 330]};
 const REST = Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.position.clone()]));
@@ -606,8 +652,15 @@ const v3 = new THREE.Vector3();
     cam.position.lerpVectors(fly.p0, fly.p1, u); ctl.target.lerpVectors(fly.t0, fly.t1, u);
     if (fly.u >= 1) fly = null;
   }
+  const dimsOn = showDims && ex < 0.05;
+  dimGroup.visible = dimsOn;
   ctl.update(); r.render(s, cam);
   const w = stage.clientWidth, h = stage.clientHeight;
+  dims.forEach(d => {
+    v3.copy(d.m).project(cam);
+    d.el.hidden = !dimsOn || v3.z > 1;
+    d.el.style.left = ((v3.x + 1) / 2 * w) + "px"; d.el.style.top = ((1 - v3.y) / 2 * h) + "px";
+  });
   pinMeshes.forEach((m, i) => {
     const el = pinLayer.children[i]; if (!el) return;
     m.getWorldPosition(v3); v3.project(cam);
