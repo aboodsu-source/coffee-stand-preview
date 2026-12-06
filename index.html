@@ -13,8 +13,8 @@
 <meta property="og:title" content="معاينة ستاند الضيافة — ستايل ساين">
 <meta property="og:description" content="ستاند الضيافة بصورة ثلاثية الأبعاد. حرّك الستاند، وضع ملاحظاتك عليه، وأرسلها عبر واتساب.">
 <meta property="og:url" content="https://aboodsu-source.github.io/coffee-stand-preview/">
-<meta property="og:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=e7b2f3f1">
-<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=e7b2f3f1">
+<meta property="og:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=d860fc9c">
+<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=d860fc9c">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="معاينة ستاند الضيافة — ستايل ساين">
 <meta name="twitter:description" content="ستاند الضيافة بصورة ثلاثية الأبعاد. ضع ملاحظاتك عليه وأرسلها عبر واتساب.">
-<meta name="twitter:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=e7b2f3f1">
+<meta name="twitter:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=d860fc9c">
 <link rel="canonical" href="https://aboodsu-source.github.io/coffee-stand-preview/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -53,7 +53,7 @@
   #stage { position: relative; min-height: 0; background: #DADDE1; }
   #loading { color: #3F3F46 !important; }
   #dims { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .dim { position: absolute; transform: translate(-50%, -50%); background: #fff; color: #081C33; border: 1px solid #081C33;
+  .dim { position: absolute; transform: translate(-50%, -50%); background: #fff; color: #081C33; border: 1.5px solid #F5251C;
          font: 600 12px/1 "IBM Plex Sans Arabic", sans-serif; padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
   .dim[hidden] { display: none; }
   body.og #og-card h2 { color: #0E0E10; }
@@ -453,7 +453,12 @@ logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 8;
 // ---------- dimensions (sketch values, all from S) ----------
 const dimLayer = document.getElementById("dims");
 const dimGroup = new THREE.Group(); s.add(dimGroup);
-const dimMat = new THREE.LineBasicMaterial({color: 0x1F2937});
+const dimMat = new THREE.MeshBasicMaterial({color: 0xF5251C});   // red reads on navy and on the grey stage
+const UP = new THREE.Vector3(0, 1, 0);
+function rod(A, B) {
+  const d = B.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, d.length(), 8), dimMat);
+  m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); dimGroup.add(m);
+}
 const dims = [];
 const cmTxt = mm => { const c = mm / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " سم"; };
 function dimLabel(p, text) {
@@ -462,8 +467,7 @@ function dimLabel(p, text) {
 }
 function dim(a, b, tick) {   // a line with an end bar at each end (T ends, nothing crosses the line)
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), T = new THREE.Vector3(...tick).multiplyScalar(18);
-  const pts = [A, B, A.clone().sub(T), A.clone().add(T), B.clone().sub(T), B.clone().add(T)];
-  dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), dimMat));
+  rod(A, B); rod(A.clone().sub(T), A.clone().add(T)); rod(B.clone().sub(T), B.clone().add(T));
   dimLabel(A.clone().add(B).multiplyScalar(0.5).toArray(), cmTxt(A.distanceTo(B)));
 }
 {
@@ -637,6 +641,7 @@ document.getElementById("send").onclick = () => {
 
 // ---------- loop ----------
 const v3 = new THREE.Vector3();
+let frame = 0;
 (function loop() {
   requestAnimationFrame(loop);
   ex += (exTarget - ex) * 0.1; dr += (drTarget - dr) * 0.1;
@@ -656,9 +661,15 @@ const v3 = new THREE.Vector3();
   dimGroup.visible = dimsOn;
   ctl.update(); r.render(s, cam);
   const w = stage.clientWidth, h = stage.clientHeight;
+  const occl = (frame = (frame + 1) % 6) === 0;   // re-test label visibility every 6 frames
   dims.forEach(d => {
+    if (occl && dimsOn) {                          // hide a label the stand stands in front of
+      const dist = cam.position.distanceTo(d.m);
+      ray.set(cam.position, d.m.clone().sub(cam.position).normalize()); ray.far = dist - 15;
+      d.blocked = ray.intersectObjects(pickables, false).length > 0; ray.far = Infinity;
+    }
     v3.copy(d.m).project(cam);
-    d.el.hidden = !dimsOn || v3.z > 1;
+    d.el.hidden = !dimsOn || v3.z > 1 || d.blocked;
     d.el.style.left = ((v3.x + 1) / 2 * w) + "px"; d.el.style.top = ((1 - v3.y) / 2 * h) + "px";
   });
   pinMeshes.forEach((m, i) => {
