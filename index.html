@@ -13,8 +13,8 @@
 <meta property="og:title" content="معاينة ستاند الضيافة — ستايل ساين">
 <meta property="og:description" content="ستاند الضيافة بصورة ثلاثية الأبعاد. حرّك الستاند، وضع ملاحظاتك عليه، وأرسلها عبر واتساب.">
 <meta property="og:url" content="https://aboodsu-source.github.io/coffee-stand-preview/">
-<meta property="og:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=316f7eb3">
-<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=316f7eb3">
+<meta property="og:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=fd61c9cf">
+<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=fd61c9cf">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="معاينة ستاند الضيافة — ستايل ساين">
 <meta name="twitter:description" content="ستاند الضيافة بصورة ثلاثية الأبعاد. ضع ملاحظاتك عليه وأرسلها عبر واتساب.">
-<meta name="twitter:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=316f7eb3">
+<meta name="twitter:image" content="https://aboodsu-source.github.io/coffee-stand-preview/og.png?v=fd61c9cf">
 <link rel="canonical" href="https://aboodsu-source.github.io/coffee-stand-preview/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -50,7 +50,10 @@
   .note-assumed { width: 100%; margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
   .note-assumed strong { color: #FDBA74; font-weight: 600; }
 
-  #stage { position: relative; min-height: 0; }
+  #stage { position: relative; min-height: 0; background: #DADDE1; }
+  #loading { color: #3F3F46 !important; }
+  body.og #og-card h2 { color: #0E0E10; }
+  body.og #og-card p { color: #3F3F46; }
   #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   #stage.picking canvas { cursor: crosshair; }
   #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
@@ -242,18 +245,20 @@ if (OG) document.body.classList.add("og");
 const stage = document.getElementById("stage");
 const r = new THREE.WebGLRenderer({antialias: true});
 r.setPixelRatio(Math.min(devicePixelRatio, 2));
-r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.6;
 r.shadowMap.enabled = true;
 stage.prepend(r.domElement);
 const s = new THREE.Scene();
-s.background = new THREE.Color(0x0E0E10);
+s.background = new THREE.Color(0xDADDE1);   // light stage so the navy stand reads
 s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(1300, -2000, 2600); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 2;
 Object.assign(sun.shadow.camera, {left: -1200, right: 1200, top: 1200, bottom: -1200, far: 7000});
 s.add(sun);
-s.add(new THREE.HemisphereLight(0xffffff, 0x333333, 0.5));
+s.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.4));
+const fill = new THREE.DirectionalLight(0xffffff, 0.9); fill.position.set(-1500, -2500, 1200); s.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-800, 2500, 2000); s.add(rim);
 const cam = new THREE.PerspectiveCamera(35, 1, 20, 30000);
 cam.up.set(0, 0, 1);
 const ctl = new OrbitControls(cam, r.domElement);
